@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ERC-20 Token Deployment Walkthrough | FINAN VIII</title>
+<style>
+  :root {
+    --bg: #fafaf9;
+    --text: #1c1917;
+    --muted: #57534e;
+    --accent: #2563eb;
+    --accent-light: #dbeafe;
+    --success: #16a34a;
+    --success-light: #dcfce7;
+    --warn: #d97706;
+    --warn-light: #fef3c7;
+    --error: #dc2626;
+    --error-light: #fee2e2;
+    --border: #d6d3d1;
+    --code-bg: #1e293b;
+    --code-text: #e2e8f0;
+    --card: #ffffff;
+    --step-num: #2563eb;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+  }
+
+  h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+    color: var(--text);
+  }
+
+  .subtitle {
+    font-size: 1.1rem;
+    color: var(--muted);
+    margin-bottom: 2rem;
+  }
+
+  h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-top: 3rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--accent);
+    color: var(--text);
+  }
+
+  h3 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    margin-top: 2rem;
+    margin-bottom: 0.75rem;
+  }
+
+  p { margin-bottom: 1rem; }
+
+  a { color: var(--accent); text-decoration: underline; }
+  a:hover { color: #1d4ed8; }
+
+  /* Info boxes */
+  .box {
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    margin: 1.25rem 0;
+    border-left: 4px solid;
+  }
+
+  .box-info {
+    background: var(--accent-light);
+    border-color: var(--accent);
+  }
+
+  .box-success {
+    background: var(--success-light);
+    border-color: var(--success);
+  }
+
+  .box-warn {
+    background: var(--warn-light);
+    border-color: var(--warn);
+  }
+
+  .box-error {
+    background: var(--error-light);
+    border-color: var(--error);
+  }
+
+  .box-label {
+    font-weight: 700;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.35rem;
+    display: block;
+  }
+
+  .box-info .box-label { color: var(--accent); }
+  .box-success .box-label { color: var(--success); }
+  .box-warn .box-label { color: var(--warn); }
+  .box-error .box-label { color: var(--error); }
+
+  .box p:last-child { margin-bottom: 0; }
+
+  /* Step cards */
+  .step {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.75rem;
+    margin: 1.5rem 0;
+    position: relative;
+  }
+
+  .step-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    background: var(--accent);
+    color: white;
+    border-radius: 50%;
+    font-weight: 700;
+    font-size: 0.95rem;
+    margin-right: 0.75rem;
+    flex-shrink: 0;
+  }
+
+  .step-title {
+    font-size: 1.15rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+
+  /* Substeps */
+  .substep {
+    margin: 0.75rem 0;
+    padding-left: 0.5rem;
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .substep-letter {
+    font-weight: 700;
+    color: var(--accent);
+    flex-shrink: 0;
+    min-width: 1.5rem;
+  }
+
+  /* Code blocks */
+  pre {
+    background: var(--code-bg);
+    color: var(--code-text);
+    border-radius: 8px;
+    padding: 1.25rem;
+    overflow-x: auto;
+    margin: 1rem 0;
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  code {
+    font-family: "SF Mono", "Fira Code", "Cascadia Code", Consolas, monospace;
+    font-size: 0.88em;
+  }
+
+  p code, li code {
+    background: #f1f5f9;
+    padding: 0.15em 0.4em;
+    border-radius: 4px;
+    color: #0f172a;
+  }
+
+  /* Screenshots */
+  .screenshot {
+    margin: 1.25rem 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+
+  .screenshot img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .screenshot-caption {
+    font-size: 0.85rem;
+    color: var(--muted);
+    padding: 0.5rem 0.75rem;
+    background: #f5f5f4;
+    border-top: 1px solid var(--border);
+  }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1rem 0;
+    font-size: 0.95rem;
+  }
+
+  th, td {
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--border);
+    text-align: left;
+  }
+
+  th {
+    background: #f5f5f4;
+    font-weight: 600;
+  }
+
+  /* Lists */
+  ul, ol {
+    margin: 0.75rem 0 1rem 1.5rem;
+  }
+
+  li {
+    margin-bottom: 0.4rem;
+  }
+
+  /* Collapsible sections */
+  details {
+    margin: 1rem 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  summary {
+    padding: 0.75rem 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    background: #f5f5f4;
+    user-select: none;
+  }
+
+  summary:hover { background: #e7e5e4; }
+
+  details[open] summary { border-bottom: 1px solid var(--border); }
+
+  details > div {
+    padding: 1rem;
+  }
+
+  /* Checkpoint */
+  .checkpoint {
+    background: var(--success-light);
+    border: 2px solid var(--success);
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    margin: 1.5rem 0;
+  }
+
+  .checkpoint-title {
+    font-weight: 700;
+    color: var(--success);
+    font-size: 1rem;
+    margin-bottom: 0.5rem;
+  }
+
+  /* TOC */
+  .toc {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.5rem;
+    margin: 1.5rem 0;
+  }
+
+  .toc-title {
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .toc ol {
+    margin: 0 0 0 1.25rem;
+  }
+
+  .toc li {
+    margin-bottom: 0.3rem;
+  }
+
+  /* Time estimate */
+  .time-pill {
+    display: inline-block;
+    background: #f1f5f9;
+    color: var(--muted);
+    padding: 0.2rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    margin-left: 0.5rem;
+  }
+
+  /* Divider */
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 2.5rem 0;
+  }
+
+  /* Optional section */
+  .optional-badge {
+    display: inline-block;
+    background: #dbeafe;
+    color: var(--accent);
+    padding: 0.15rem 0.6rem;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-left: 0.5rem;
+    vertical-align: middle;
+  }
+
+  /* Copy button */
+  .code-wrapper {
+    position: relative;
+  }
+
+  .copy-btn {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    background: rgba(255,255,255,0.1);
+    color: #94a3b8;
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 4px;
+    padding: 0.25rem 0.6rem;
+    font-size: 0.75rem;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+
+  .copy-btn:hover {
+    background: rgba(255,255,255,0.2);
+    color: #e2e8f0;
+  }
+
+  /* Responsive */
+  @media (max-width: 640px) {
+    body { padding: 1rem; }
+    h1 { font-size: 1.5rem; }
+    h2 { font-size: 1.25rem; }
+    pre { font-size: 0.8rem; padding: 0.75rem; }
+    .step { padding: 1.25rem; }
+  }
+</style>
+</head>
+<body>
+
+<h1>ERC-20 Token Deployment Walkthrough</h1>
+<p class="subtitle">Deploy your own cryptocurrency token on Ethereum's Sepolia testnet. No coding experience required.</p>
+
+<div class="box box-info">
+  <span class="box-label">What you'll build</span>
+  <p>By the end of this walkthrough, you will have a working cryptocurrency token deployed on a real Ethereum test network. It will have a name, a symbol, and a supply you choose. You will be able to see it on a public blockchain explorer and send it to other wallets. You will not spend any real money.</p>
+</div>
+
+<div class="toc">
+  <div class="toc-title">In this walkthrough</div>
+  <ol>
+    <li><a href="#concepts">Key Concepts</a> <span class="time-pill">5 min read</span></li>
+    <li><a href="#metamask">Set Up MetaMask</a> <span class="time-pill">10 min</span></li>
+    <li><a href="#faucet">Get Test ETH</a> <span class="time-pill">5 min</span></li>
+    <li><a href="#generate">Generate Your Token Code</a> <span class="time-pill">10 min</span></li>
+    <li><a href="#deploy">Deploy Your Token</a> <span class="time-pill">15 min</span></li>
+    <li><a href="#verify">Verify and Explore</a> <span class="time-pill">10 min</span></li>
+    <li><a href="#troubleshooting">Troubleshooting</a></li>
+    <li><a href="#mainnet">Going Live on Mainnet</a> <span class="optional-badge">Optional</span></li>
+  </ol>
+</div>
+
+<!-- ═══════════════════════════════════════════════ -->
+<h2 id="concepts">1. Key Concepts</h2>
+
+<p>Before you touch any tools, here's what you need to know in plain English.</p>
+
+<h3>What is an ERC-20 token?</h3>
+<p>ERC-20 is a standard recipe for creating a new cryptocurrency on Ethereum. Think of Ethereum as a platform, like an app store. ETH is the platform's native currency (like Apple's own payment system), and ERC-20 tokens are the individual currencies that apps on the platform can create and use. Thousands of real tokens (USDC, Chainlink, Uniswap) are ERC-20 tokens. Your token will use the same standard.</p>
+
+<h3>What is a testnet?</h3>
+<p>Sepolia is a test version of the Ethereum network. It works exactly like the real thing, but none of the money is real. Every transaction, every deployment, every token is practice. This is where developers test before going live. You'll deploy here first. If you want, you can go live on the real Ethereum network later (Section 8).</p>
+
+<h3>What tools will you use?</h3>
+<table>
+  <thead>
+    <tr><th>Tool</th><th>What it does</th><th>Cost</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>MetaMask</strong></td><td>A browser extension that acts as your crypto wallet and identity</td><td>Free</td></tr>
+    <tr><td><strong>Sepolia Faucet</strong></td><td>Gives you free test ETH to pay for deploying your token</td><td>Free</td></tr>
+    <tr><td><strong>OpenZeppelin Wizard</strong></td><td>Generates production-quality token code through a point-and-click interface</td><td>Free</td></tr>
+    <tr><td><strong>Remix IDE</strong></td><td>A browser-based code editor that compiles and deploys your token</td><td>Free</td></tr>
+    <tr><td><strong>Sepolia Etherscan</strong></td><td>A public blockchain explorer where you can see your deployed token</td><td>Free</td></tr>
+  </tbody>
+</table>
+
+<div class="box box-info">
+  <span class="box-label">No installs needed</span>
+  <p>Everything runs in your web browser. The only thing you'll install is the MetaMask browser extension. You do not need to install any programming languages, editors, or command-line tools.</p>
+</div>
+
+<h3>What is a smart contract?</h3>
+<p>A smart contract is a program that runs on the blockchain. Your ERC-20 token is a smart contract. Once deployed, it lives on the network permanently: nobody can change its rules after deployment (unless you specifically build in that capability). It automatically enforces whatever rules you define: total supply, who can create new tokens, and so on.</p>
+
+<!-- ═══════════════════════════════════════════════ -->
+<h2 id="metamask">2. Set Up MetaMask</h2>
+
+<div class="step">
+  <div class="step-title"><span class="step-number">1</span>Install MetaMask</div>
+
+  <div class="substep">
+    <span class="substep-letter">a.</span>
+    <span>Go to <a href="https://metamask.io/download/" target="_blank" rel="noopener">metamask.io/download</a> and install the extension for your browser (Chrome, Firefox, Brave, or Edge). Use the official site only.</span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">b.</span>
+    <span>Click <strong>Create a new wallet</strong>. Set a strong password.</span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">c.</span>
+    <span>MetaMask will show you a <strong>Secret Recovery Phrase</strong> (12 words). Write it down somewhere private. This is the master key to your wallet. For testnet purposes, the stakes are low, but building good habits matters.</span>
+  </div>
+
+  <div class="box box-warn">
+    <span class="box-label">Security note</span>
+    <p>Never share your recovery phrase with anyone, never enter it on a website, and never store it in a text file on your computer. For this course, we're only using test money, but treat the phrase as sensitive practice for working with real assets.</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-title"><span class="step-number">2</span>Switch to the Sepolia test network</div>
+
+  <div class="substep">
+    <span class="substep-letter">a.</span>
+    <span>Look at the top of the MetaMask popup. You'll see a network name (probably "Ethereum Mainnet") with a dropdown arrow.</span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">b.</span>
+    <span>Click the dropdown. At the bottom of the network list, you'll see a toggle labeled <strong>"Show test networks."</strong> Turn it on.</span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">c.</span>
+    <span>Select <strong>Sepolia test network</strong> from the list. The network name at the top should now say "Sepolia."</span>
+  </div>
+
+  <div class="box box-info">
+    <span class="box-label">If you don't see the toggle</span>
+    <p>In some MetaMask versions, go to <strong>Settings &gt; Advanced</strong> and enable "Show test networks" there.</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-title"><span class="step-number">3</span>Copy your wallet address</div>
+
+  <div class="substep">
+    <span class="substep-letter">a.</span>
+    <span>In MetaMask, click the account name at the top (e.g., "Account 1"). This copies your public wallet address to your clipboard. It looks something like <code>0x1a2B3c4D5e6F...</code></span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">b.</span>
+    <span>Paste it somewhere you can access easily (a note, a text file). You'll need this address multiple times.</span>
+  </div>
+</div>
+
+<div class="checkpoint">
+  <div class="checkpoint-title">Checkpoint</div>
+  <p>MetaMask is installed, you're on the Sepolia network, and your balance shows 0 SepoliaETH. Your wallet address is saved somewhere accessible. If all three are true, move on.</p>
+</div>
+
+<!-- ═══════════════════════════════════════════════ -->
+<h2 id="faucet">3. Get Test ETH</h2>
+
+<p>Deploying a token costs a small amount of ETH to pay for network processing ("gas"). On the testnet, you get this ETH for free from a <strong>faucet</strong>: a website that sends test cryptocurrency to your wallet.</p>
+
+<div class="step">
+  <div class="step-title"><span class="step-number">4</span>Request test ETH from a faucet</div>
+
+  <p>Try the faucets below in order. You only need one to work. Faucets occasionally go down or change their requirements, so if one doesn't work, move to the next.</p>
+
+  <table>
+    <thead>
+      <tr><th>Faucet</th><th>Requires</th><th>Amount</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong><a href="https://cloud.google.com/application/web3/faucet/ethereum/sepolia" target="_blank" rel="noopener">Google Cloud Faucet</a></strong> (try first)</td>
+        <td>Google account login</td>
+        <td>~0.05 ETH</td>
+      </tr>
+      <tr>
+        <td><strong><a href="https://faucets.chain.link/sepolia" target="_blank" rel="noopener">Chainlink Faucet</a></strong></td>
+        <td>Connect MetaMask</td>
+        <td>0.1 ETH</td>
+      </tr>
+      <tr>
+        <td><strong><a href="https://www.alchemy.com/faucets/ethereum-sepolia" target="_blank" rel="noopener">Alchemy Faucet</a></strong></td>
+        <td>0.001 ETH on mainnet*</td>
+        <td>0.1 ETH</td>
+      </tr>
+      <tr>
+        <td><strong><a href="https://sepolia-faucet.pk910.de/" target="_blank" rel="noopener">Sepolia PoW Faucet</a></strong> (always works)</td>
+        <td>Nothing (browser mines)</td>
+        <td>Variable (slow)</td>
+      </tr>
+    </tbody>
+  </table>
+  <p style="font-size: 0.9rem; color: var(--muted);">*Some faucets require a small balance on the real Ethereum mainnet. If you don't have any real ETH, use Google Cloud or the PoW Faucet.</p>
+
+  <div class="substep">
+    <span class="substep-letter">a.</span>
+    <span>Open your chosen faucet. Paste your wallet address (from Step 3).</span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">b.</span>
+    <span>Complete any required login or verification.</span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">c.</span>
+    <span>Click Send / Request. Wait 15 to 60 seconds.</span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">d.</span>
+    <span>Check MetaMask. Your balance should now show some SepoliaETH (any amount above 0.01 is enough).</span>
+  </div>
+</div>
+
+<div class="box box-warn">
+  <span class="box-label">If no faucet works</span>
+  <p>Faucets rotate and break. If none of the above are working when you try, search "Sepolia faucet" and try whatever appears. The PoW Faucet (last in the list) is the most reliable because it doesn't depend on a company's server: your browser does the work itself. It's just slower (a few minutes of mining).</p>
+</div>
+
+<div class="checkpoint">
+  <div class="checkpoint-title">Checkpoint</div>
+  <p>MetaMask shows a SepoliaETH balance greater than 0. If yes, you're ready to build your token.</p>
+</div>
+
+<!-- ═══════════════════════════════════════════════ -->
+<h2 id="generate">4. Generate Your Token Code</h2>
+
+<p>You are not going to write code from scratch. You're going to use a tool built by <a href="https://www.openzeppelin.com/" target="_blank" rel="noopener">OpenZeppelin</a>, the most widely used smart contract library in the industry. Their Wizard generates audited, production-quality token code through a simple interface.</p>
+
+<div class="step">
+  <div class="step-title"><span class="step-number">5</span>Open the OpenZeppelin Wizard and configure your token</div>
+
+  <div class="substep">
+    <span class="substep-letter">a.</span>
+    <span>Go to <a href="https://wizard.openzeppelin.com/" target="_blank" rel="noopener">wizard.openzeppelin.com</a></span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">b.</span>
+    <span>Click the <strong>ERC20</strong> tab at the top.</span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">c.</span>
+    <span>Under <strong>Name</strong>, type your token's full name. This is the display name (like "Bitcoin" or "USD Coin"). Use whatever name makes sense for your project.</span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">d.</span>
+    <span>Under <strong>Symbol</strong>, type a short ticker (like "BTC" or "USDC"). Usually 3 to 5 uppercase letters.</span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">e.</span>
+    <span>Under <strong>Premint</strong>, enter the number of tokens to create at launch. This is your initial supply. Enter a round number like <code>1000000</code> (one million). These tokens will be sent to your wallet when you deploy.</span>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-title"><span class="step-number">6</span>Choose token features</div>
+
+  <p>Under the <strong>Features</strong> section, you'll see checkboxes. Here's what they mean and which to select:</p>
+
+  <table>
+    <thead>
+      <tr><th>Feature</th><th>What it does</th><th>Recommendation</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Mintable</strong></td>
+        <td>Allows the owner (you) to create new tokens after deployment</td>
+        <td>Check this. Most project tokens need the ability to issue more tokens later.</td>
+      </tr>
+      <tr>
+        <td><strong>Burnable</strong></td>
+        <td>Allows any token holder to permanently destroy their own tokens</td>
+        <td>Check this if your token economics design involves deflationary mechanics.</td>
+      </tr>
+      <tr>
+        <td><strong>Pausable</strong></td>
+        <td>Allows the owner to freeze all transfers in an emergency</td>
+        <td>Optional. Useful for governance tokens or tokens handling regulated assets.</td>
+      </tr>
+      <tr>
+        <td><strong>Callback</strong></td>
+        <td>Adds hooks for smart contract receivers (advanced)</td>
+        <td>Skip. Not relevant to your project.</td>
+      </tr>
+      <tr>
+        <td><strong>Permit</strong></td>
+        <td>Allows gasless approvals (advanced DeFi feature)</td>
+        <td><strong>Uncheck this.</strong> It's on by default but adds complexity you don't need. Your token works fine without it.</td>
+      </tr>
+      <tr>
+        <td><strong>Flash Minting</strong></td>
+        <td>Allows flash loans of the token (advanced DeFi)</td>
+        <td>Skip. This is for DeFi protocols, not class projects.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="box box-info">
+    <span class="box-label">For most students</span>
+    <p>Check <strong>Mintable</strong>. Uncheck <strong>Permit</strong> (it's on by default). Check <strong>Burnable</strong> if your token design calls for it. Leave everything else unchecked. You'll also see sections for Votes, Cross-Chain Bridging, Access Control, and Upgradeability further down the page. Ignore all of these. You can always deploy a new version with different features on the testnet (it's free), so don't stress about getting this perfect.</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-title"><span class="step-number">7</span>Review the generated code</div>
+
+  <p>Look at the right side of the Wizard. You'll see Solidity code that looks something like this:</p>
+
+  <div class="screenshot">
+    <img src="screenshots/wizard_overview.png" alt="OpenZeppelin Wizard showing ERC20 token configuration with Name, Symbol, Premint, and Features on the left, and generated Solidity code on the right">
+    <div class="screenshot-caption">The OpenZeppelin Wizard with an ERC-20 token configured. Settings on the left, generated code on the right.</div>
+  </div>
+
+  <div class="code-wrapper">
+    <pre><code>// SPDX-License-Identifier: MIT
+// Compatible with OpenZeppelin Contracts ^5.6.0
+pragma solidity ^0.8.27;
+
+import {Ownable} from "@openzeppelin/contracts@5.6.0/access/Ownable.sol";
+import {ERC20} from "@openzeppelin/contracts@5.6.0/token/ERC20/ERC20.sol";
+
+contract FutureFinance is ERC20, Ownable {
+    constructor(address recipient, address initialOwner)
+        ERC20("FutureFinance", "FFIN")
+        Ownable(initialOwner)
+    {
+        _mint(recipient, 1000000 * 10 ** decimals());
+    }
+
+    function mint(address to, uint256 amount) public onlyOwner {
+        _mint(to, amount);
+    }
+}</code></pre>
+  </div>
+
+  <p>You do not need to understand every line. Here's what matters:</p>
+  <ul>
+    <li><code>ERC20("FutureFinance", "FFIN")</code> sets the name and symbol. These will reflect whatever you typed in the Wizard.</li>
+    <li><code>_mint(recipient, 1000000 * 10 ** decimals())</code> creates your initial supply and sends it to the <code>recipient</code> address.</li>
+    <li><code>function mint(...) public onlyOwner</code> means only the designated owner can create new tokens after deployment.</li>
+    <li><code>constructor(address recipient, address initialOwner)</code> means when you deploy, you'll need to provide <strong>two</strong> wallet addresses. For this course, you'll paste your own wallet address for both. The <code>recipient</code> receives the preminted tokens, and the <code>initialOwner</code> gets control over minting new ones.</li>
+  </ul>
+</div>
+
+<div class="step">
+  <div class="step-title"><span class="step-number">8</span>Send the code to Remix</div>
+
+  <div class="substep">
+    <span class="substep-letter">a.</span>
+    <span>In the OpenZeppelin Wizard, click the <strong>Open in Remix</strong> button (top right of the code panel). This opens a new browser tab with the Remix IDE and your code already loaded. The file will have an auto-generated name like <code>contract-72fc7737b3.sol</code>. That's fine.</span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">b.</span>
+    <span>Remix will show an <strong>"AI and Analytics Preferences"</strong> dialog on first load. Click <strong>Accept</strong> (or "Manage Preferences" if you prefer to customize). This is a one-time popup.</span>
+  </div>
+
+  <div class="box box-warn">
+    <span class="box-label">If "Open in Remix" doesn't work</span>
+    <p>Go to <a href="https://remix.ethereum.org" target="_blank" rel="noopener">remix.ethereum.org</a> manually. In the left sidebar (File Explorer), click the <strong>+ Create</strong> button and create a new file ending in <code>.sol</code>. Copy the code from the Wizard and paste it into this file.</p>
+  </div>
+</div>
+
+<div class="checkpoint">
+  <div class="checkpoint-title">Checkpoint</div>
+  <p>You have Remix open in a browser tab with your token code loaded. The file should end in <code>.sol</code> and contain the code from the Wizard. If yes, move on to deployment.</p>
+</div>
+
+<!-- ═══════════════════════════════════════════════ -->
+<h2 id="deploy">5. Deploy Your Token</h2>
+
+<p>This is the big one. You're going to compile your code (translate it into something the blockchain can run) and then deploy it (put it on the Sepolia network).</p>
+
+<div class="step">
+  <div class="step-title"><span class="step-number">9</span>Compile the contract</div>
+
+  <div class="substep">
+    <span class="substep-letter">a.</span>
+    <span>If you used "Open in Remix," you'll see a green <strong>Compile</strong> button at the top of the editor area. Click it. (If you don't see it, click the <strong>Solidity Compiler</strong> icon in the left sidebar, which has an "S" shape, and click the blue Compile button there.)</span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">b.</span>
+    <span>Wait a few seconds. If compilation succeeds, the button will change to show a green checkmark and say <strong>"Compiled"</strong>. You'll also see an <code>artifacts/</code> folder appear in the file explorer with your contract's compiled files.</span>
+  </div>
+
+  <div class="screenshot">
+    <img src="screenshots/remix_compiler_panel.png" alt="Remix IDE Solidity Compiler panel showing successful compilation with green Compiled badge and Compile button">
+    <div class="screenshot-caption">The Remix Solidity Compiler panel after successful compilation. Note the green "Compiled" badge and the "Compile contract..." button.</div>
+  </div>
+
+  <div class="box box-error">
+    <span class="box-label">If you see red errors</span>
+    <p>The most common cause is a compiler version mismatch. The code says <code>pragma solidity ^0.8.27;</code>, which means Remix must use version 0.8.27 or higher. If you used "Open in Remix," the compiler version is set automatically and this shouldn't happen. If you pasted code manually, click the Solidity Compiler icon in the left sidebar and set the version to <code>0.8.27</code> or later using the dropdown. If errors persist, go back to the Wizard, copy the code fresh, and try again.</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-title"><span class="step-number">10</span>Connect MetaMask to Remix</div>
+
+  <div class="substep">
+    <span class="substep-letter">a.</span>
+    <span>In the Remix left sidebar, click the <strong>Deploy &amp; Run Transactions</strong> icon (looks like an Ethereum diamond with an arrow, fourth icon from top).</span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">b.</span>
+    <span>At the top, find the <strong>Environment</strong> dropdown. Click it and select <strong>"Injected Provider - MetaMask"</strong>.</span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">c.</span>
+    <span>MetaMask will pop up asking if you want to connect to Remix. Click <strong>Connect</strong>.</span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">d.</span>
+    <span>After connecting, verify two things in the Remix deploy panel: (1) the <strong>Account</strong> field shows your wallet address, and (2) the network shows Sepolia. If it says "Ethereum Mainnet" or any other network, stop and switch MetaMask to Sepolia.</span>
+  </div>
+
+  <div class="box box-error">
+    <span class="box-label">MetaMask not popping up?</span>
+    <p>Try these fixes in order: (1) Click the MetaMask extension icon in your browser toolbar and make sure it's unlocked. (2) Check that Remix is in MetaMask's "Connected sites" list (MetaMask &gt; three dots &gt; Connected sites). (3) If you have other wallet extensions installed (Coinbase Wallet, Phantom, etc.), disable them temporarily. They can intercept the connection. (4) Refresh both Remix and MetaMask.</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-title"><span class="step-number">11</span>Deploy the contract</div>
+
+  <p>This is the moment your token goes live on the network.</p>
+
+  <div class="substep">
+    <span class="substep-letter">a.</span>
+    <span>In the Deploy panel, find the <strong>Contract</strong> dropdown. Make sure it shows your token contract name (e.g., "FutureFinance - contract-72fc7737"). If multiple contracts appear, pick the one with your token name.</span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">b.</span>
+    <span>Next to the orange <strong>Deploy</strong> button, click the small <strong>dropdown arrow</strong> to expand the constructor arguments. You'll see two fields:</span>
+  </div>
+
+  <ul>
+    <li><strong>recipient:</strong> This is the wallet that receives the preminted tokens. Paste your wallet address here.</li>
+    <li><strong>initialOwner:</strong> This is the wallet that controls minting new tokens. Paste your wallet address here too.</li>
+  </ul>
+
+  <p>For this course, use the same address (your wallet) for both fields. In a real project, these could be different addresses (e.g., a treasury wallet for tokens and a multisig wallet for ownership).</p>
+
+  <div class="screenshot">
+    <img src="screenshots/remix_deploy_success.png" alt="Remix Deploy panel showing constructor arguments (recipient and initialOwner), the transact button, and a successfully deployed contract at the bottom">
+    <div class="screenshot-caption">The Remix Deploy panel with constructor arguments filled in. Both "recipient" and "initialOwner" get your wallet address. After clicking "transact," your deployed contract appears at the bottom.</div>
+  </div>
+
+  <div class="box box-info">
+    <span class="box-label">Both fields get your wallet address</span>
+    <p>Paste the same wallet address (from Step 3) into both the <code>recipient</code> and <code>initialOwner</code> fields. This means you receive all the initial tokens AND you control the ability to mint more.</p>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">c.</span>
+    <span>Click the orange <strong>transact</strong> button (or the orange <strong>Deploy</strong> button, depending on your Remix version).</span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">d.</span>
+    <span>MetaMask will pop up showing you the transaction details and gas cost. The gas cost will be in SepoliaETH (not real money). Click <strong>Confirm</strong>.</span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">e.</span>
+    <span>Wait 15 to 30 seconds. In the Remix terminal (bottom panel), you'll see a green checkmark and transaction details when the deployment succeeds.</span>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-title"><span class="step-number">12</span>Find your contract address</div>
+
+  <div class="substep">
+    <span class="substep-letter">a.</span>
+    <span>In the Remix left panel, scroll down to <strong>Deployed Contracts</strong>. You'll see your token contract listed with an address like <code>0xabc123...</code>.</span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">b.</span>
+    <span>Click the small copy icon next to the address. Save this address. This is your <strong>contract address</strong>: the permanent location of your token on the Sepolia network. You'll need it for your white paper.</span>
+  </div>
+</div>
+
+<div class="checkpoint">
+  <div class="checkpoint-title">Checkpoint</div>
+  <p>Remix shows your contract under "Deployed Contracts" with an address. MetaMask shows a confirmed transaction. You have the contract address saved. If all three are true, your token exists on the blockchain.</p>
+</div>
+
+<!-- ═══════════════════════════════════════════════ -->
+<h2 id="verify">6. Verify and Explore</h2>
+
+<div class="step">
+  <div class="step-title"><span class="step-number">13</span>View your token on Etherscan</div>
+
+  <div class="substep">
+    <span class="substep-letter">a.</span>
+    <span>Go to <a href="https://sepolia.etherscan.io" target="_blank" rel="noopener">sepolia.etherscan.io</a></span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">b.</span>
+    <span>Paste your contract address in the search bar. Press Enter.</span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">c.</span>
+    <span>You should see a page showing your contract. Key things to note for your white paper:</span>
+  </div>
+
+  <ul>
+    <li><strong>Contract address:</strong> The permanent URL of your token (the address you searched).</li>
+    <li><strong>Creator:</strong> Your wallet address. This proves you deployed it.</li>
+    <li><strong>Transaction hash:</strong> The unique ID of the deployment transaction.</li>
+    <li><strong>Token Tracker:</strong> If Etherscan has recognized it as an ERC-20, you'll see a "Token Tracker" link showing the name, symbol, and total supply.</li>
+  </ul>
+
+  <div class="box box-info">
+    <span class="box-label">For your white paper</span>
+    <p>Take a screenshot of this Etherscan page. You'll include the contract address and Etherscan link as deployment documentation in your white paper draft (Unit 11).</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-title"><span class="step-number">14</span>Add your token to MetaMask</div>
+
+  <p>MetaMask doesn't automatically know about new tokens. You need to tell it to watch yours.</p>
+
+  <div class="substep">
+    <span class="substep-letter">a.</span>
+    <span>Open MetaMask. Make sure you're on Sepolia.</span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">b.</span>
+    <span>Scroll down and click <strong>"Import tokens"</strong> (at the bottom of the token list).</span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">c.</span>
+    <span>Paste your contract address. MetaMask will auto-fill the token symbol and decimals.</span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">d.</span>
+    <span>Click <strong>Next</strong>, then <strong>Import</strong>.</span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">e.</span>
+    <span>You should now see your full token balance in MetaMask (the premint amount you set, e.g., 1,000,000 tokens).</span>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-title"><span class="step-number">15</span>Test a transfer (optional but recommended)</div>
+
+  <p>To confirm everything works, try sending a small amount of your token to another address.</p>
+
+  <div class="substep">
+    <span class="substep-letter">a.</span>
+    <span>In MetaMask, click on your token, then click <strong>Send</strong>.</span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">b.</span>
+    <span>For the recipient, you can use any valid Ethereum address. If you don't have a second wallet, you can use this burn address: <code>0x000000000000000000000000000000000000dEaD</code> (tokens sent here are gone forever, which is fine on a testnet).</span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">c.</span>
+    <span>Enter a small amount (e.g., 100 tokens). Click <strong>Next</strong>, then <strong>Confirm</strong>.</span>
+  </div>
+
+  <div class="substep">
+    <span class="substep-letter">d.</span>
+    <span>After the transaction confirms, go back to Etherscan and look at your contract page. Under the <strong>Token Transfers</strong> tab, you'll see the transfer recorded permanently on the blockchain.</span>
+  </div>
+</div>
+
+<details>
+  <summary>Optional: Verify your contract source code on Etherscan</summary>
+  <div>
+    <p>Verifying makes your contract's source code publicly readable on Etherscan, which adds transparency. This is optional for the testnet but standard practice for real deployments.</p>
+
+    <ol>
+      <li>In Remix, go to <strong>Plugin Manager</strong> (bottom icon in left sidebar, looks like a puzzle piece) and activate the <strong>"CONTRACT VERIFICATION"</strong> plugin.</li>
+      <li>Create a free Etherscan account at <a href="https://etherscan.io/register" target="_blank" rel="noopener">etherscan.io/register</a>.</li>
+      <li>Get a free API key from <a href="https://etherscan.io/myapikey" target="_blank" rel="noopener">etherscan.io/myapikey</a> (the same key works for Sepolia).</li>
+      <li>In the Remix Contract Verification plugin, enter your API key, contract address, and select Etherscan as the verifier.</li>
+      <li>Click Verify. If successful, your contract page on Sepolia Etherscan will show a green checkmark and display the source code.</li>
+    </ol>
+
+    <p><strong>If the Remix plugin gives you trouble,</strong> ask an LLM: <em>"I deployed an ERC-20 contract at [address] on Sepolia using Remix IDE, compiler version 0.8.20, with OpenZeppelin v5 imports. How do I verify it on Sepolia Etherscan? I'm getting [error message]."</em> Include the specific error for faster resolution.</p>
+  </div>
+</details>
+
+<div class="checkpoint">
+  <div class="checkpoint-title">Checkpoint: You're done.</div>
+  <p>Your ERC-20 token is deployed on Sepolia, visible on Etherscan, and tracked in your MetaMask wallet. You have the contract address saved. For your white paper, you'll need: (1) the contract address, (2) the Etherscan link, and (3) a screenshot of the deployment confirmation.</p>
+</div>
+
+<!-- ═══════════════════════════════════════════════ -->
+<h2 id="troubleshooting">7. Troubleshooting</h2>
+
+<p>If something went wrong, find your problem below.</p>
+
+<details>
+  <summary>"Gas estimation errored" when deploying</summary>
+  <div>
+    <p><strong>Most likely cause:</strong> You forgot to fill in one or both constructor argument fields (Step 11b), or an address is malformed.</p>
+    <p><strong>Fix:</strong> Click the dropdown arrow next to the Deploy/transact button to expand the constructor inputs. Make sure you've pasted a valid address starting with <code>0x</code> in <strong>both</strong> the <code>recipient</code> and <code>initialOwner</code> fields. Also check that your wallet has enough SepoliaETH (any amount above 0.01 is sufficient).</p>
+  </div>
+</details>
+
+<details>
+  <summary>MetaMask popup doesn't appear when clicking Deploy</summary>
+  <div>
+    <p><strong>Try these in order:</strong></p>
+    <ol>
+      <li>Click the MetaMask icon in your browser toolbar. If it's locked, unlock it.</li>
+      <li>In MetaMask, click the three dots next to your account name, then "Connected sites." Make sure remix.ethereum.org is listed. If not, reconnect (Step 10).</li>
+      <li>Disable other wallet extensions temporarily (Coinbase Wallet, Phantom, etc.).</li>
+      <li>Hard-refresh Remix (Ctrl+Shift+R on Windows, Cmd+Shift+R on Mac).</li>
+    </ol>
+  </div>
+</details>
+
+<details>
+  <summary>Compilation errors (red messages in Remix)</summary>
+  <div>
+    <p><strong>Check the compiler version.</strong> The code from the OpenZeppelin Wizard requires Solidity 0.8.27 or higher. In the Remix Compiler tab, use the dropdown to select version 0.8.27 or later, then recompile.</p>
+    <p><strong>If you still see errors about imports</strong> (lines starting with <code>import "@openzeppelin/..."</code>), Remix may have trouble fetching the OpenZeppelin contracts. Try: (1) refreshing Remix, (2) checking your internet connection, or (3) going back to the Wizard and clicking "Open in Remix" again (this sometimes resolves import paths).</p>
+  </div>
+</details>
+
+<details>
+  <summary>Transaction stuck (pending for more than 2 minutes)</summary>
+  <div>
+    <p>Sepolia transactions usually confirm in 15 to 30 seconds. If yours is stuck:</p>
+    <ol>
+      <li>Open MetaMask and check the pending transaction. If it shows "Pending," just wait a bit longer (up to 5 minutes).</li>
+      <li>If it's been more than 5 minutes: in MetaMask, go to <strong>Settings &gt; Advanced &gt; Clear activity tab data</strong>. This resets your transaction queue without affecting your wallet.</li>
+      <li>Try deploying again.</li>
+    </ol>
+  </div>
+</details>
+
+<details>
+  <summary>Deployed successfully but can't see tokens in MetaMask</summary>
+  <div>
+    <p>MetaMask doesn't auto-detect custom tokens. Follow Step 14 to manually import your token using the contract address.</p>
+  </div>
+</details>
+
+<details>
+  <summary>"Ownable: caller is not the owner" when trying to mint</summary>
+  <div>
+    <p>The <code>mint</code> function is restricted to the owner. This means only the wallet address you passed as <code>initialOwner</code> during deployment can mint. Make sure you're calling mint from that same wallet. If you entered a different address by mistake, deploy a new contract (free on testnet) with your correct address in both fields.</p>
+  </div>
+</details>
+
+<details>
+  <summary>Everything went wrong and I want to start over</summary>
+  <div>
+    <p>Good news: this is a testnet. There is no cost to starting over.</p>
+    <ol>
+      <li>Go back to the OpenZeppelin Wizard and regenerate your code.</li>
+      <li>Click "Open in Remix" to get a fresh Remix session.</li>
+      <li>Compile and deploy again.</li>
+    </ol>
+    <p>Each deployment creates a new contract at a new address. The old one still exists on Sepolia but you can just ignore it. Testnet contracts live forever and cost nothing.</p>
+  </div>
+</details>
+
+<details>
+  <summary>I need help and the walkthrough doesn't cover my problem</summary>
+  <div>
+    <p>Copy this prompt into any LLM (ChatGPT, Claude, etc.) and fill in the bracketed parts:</p>
+    <div class="code-wrapper">
+      <pre><code>I'm a student deploying an ERC-20 token on the Sepolia testnet
+for a class project. I'm using:
+- MetaMask (browser extension)
+- OpenZeppelin Contracts Wizard (v5, Solidity ^0.8.20)
+- Remix IDE (remix.ethereum.org)
+
+I'm stuck at this step: [describe what you were trying to do]
+
+The error message says: [paste the exact error]
+
+What I've already tried: [list what you tried]
+
+Can you help me fix this? Keep the explanation simple.
+I have zero blockchain development experience.</code></pre>
+    </div>
+    <p>Including the specific versions and error messages will get you a useful answer faster.</p>
+  </div>
+</details>
+
+<hr>
+
+<!-- ═══════════════════════════════════════════════ -->
+<h2 id="mainnet">8. Going Live on Mainnet <span class="optional-badge">Optional</span></h2>
+
+<div class="box box-warn">
+  <span class="box-label">This section uses real money</span>
+  <p>Everything above used free test ETH on a test network. This section involves the real Ethereum network. Deploying costs real ETH. At the time of writing, the cost is roughly <strong>$1 to $5 USD</strong> during normal network conditions, but this can spike to $50 or more during periods of high demand. Proceed only if you want a token that exists on the real Ethereum blockchain.</p>
+</div>
+
+<p>The process is nearly identical to what you just did. Here are the differences:</p>
+
+<div class="step">
+  <div class="step-title">What changes for mainnet</div>
+
+  <table>
+    <thead>
+      <tr><th>Step</th><th>Testnet (what you did)</th><th>Mainnet (what changes)</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Network</td>
+        <td>Sepolia test network</td>
+        <td>Switch MetaMask to <strong>Ethereum Mainnet</strong></td>
+      </tr>
+      <tr>
+        <td>ETH</td>
+        <td>Free from faucet</td>
+        <td>Buy real ETH from an exchange (Coinbase, Kraken, etc.) and send it to your MetaMask wallet. Have at least <strong>$10 to $20 worth</strong> to cover deployment gas plus a buffer.</td>
+      </tr>
+      <tr>
+        <td>Remix Environment</td>
+        <td>"Injected Provider" showed Sepolia</td>
+        <td>"Injected Provider" will show mainnet. <strong>Double-check this before clicking Deploy.</strong></td>
+      </tr>
+      <tr>
+        <td>Block Explorer</td>
+        <td>sepolia.etherscan.io</td>
+        <td><a href="https://etherscan.io" target="_blank" rel="noopener">etherscan.io</a> (the main Etherscan)</td>
+      </tr>
+      <tr>
+        <td>Reversibility</td>
+        <td>Nothing matters, it's all play money</td>
+        <td><strong>Irreversible.</strong> Triple-check your constructor arguments, token name, symbol, and supply before confirming.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="step">
+  <div class="step-title">Mainnet deployment checklist</div>
+
+  <ol>
+    <li><strong>Test on Sepolia first.</strong> Deploy on the testnet, verify everything works, then repeat on mainnet. Never deploy untested code to mainnet.</li>
+    <li><strong>Check gas prices.</strong> Before deploying, check <a href="https://etherscan.io/gastracker" target="_blank" rel="noopener">etherscan.io/gastracker</a>. If "Standard" gas is above 20 gwei, consider waiting for a cheaper period (nights and weekends tend to be cheaper).</li>
+    <li><strong>Verify the constructor argument.</strong> You are setting the permanent owner of this contract. Paste your address carefully.</li>
+    <li><strong>Review MetaMask's gas estimate.</strong> MetaMask will show you the estimated cost in ETH and USD before you confirm. If the number looks surprisingly high, cancel and check gas prices.</li>
+    <li><strong>Confirm and wait.</strong> Mainnet confirmations may take 30 to 90 seconds.</li>
+    <li><strong>Verify the contract on Etherscan.</strong> This is strongly recommended for mainnet. Verified contracts build trust because anyone can read the source code.</li>
+  </ol>
+</div>
+
+<div class="box box-info">
+  <span class="box-label">Why you might want to do this</span>
+  <p>A mainnet deployment is a real, permanent, publicly verifiable artifact. It demonstrates that you can move from theory to practice. If you include a mainnet Etherscan link in your white paper, it shows you went beyond the assignment requirements. A working token on the real Ethereum network is also a tangible portfolio piece.</p>
+</div>
+
+<hr>
+
+<div style="text-align: center; color: var(--muted); padding: 2rem 0 0;">
+  <p style="font-size: 0.9rem;">FINAN VIII: Future of Finance</p>
+  <p style="font-size: 0.85rem;">ERC-20 Token Deployment Walkthrough v1.0</p>
+</div>
+
+<script>
+  // Add copy buttons to all code blocks
+  document.querySelectorAll('.code-wrapper pre').forEach(pre => {
+    const btn = pre.parentElement.querySelector('.copy-btn');
+    if (btn) {
+      btn.addEventListener('click', () => {
+        navigator.clipboard.writeText(pre.textContent).then(() => {
+          btn.textContent = 'Copied!';
+          setTimeout(() => btn.textContent = 'Copy', 1500);
+        });
+      });
+    }
+  });
+</script>
+
+</body>
+</html>
